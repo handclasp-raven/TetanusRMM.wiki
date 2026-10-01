@@ -1,0 +1,7 @@
+The one [remote desktop](Remote-Desktop) stream has to fit the agent's uplink *and* every viewer's downlink, so the agent adjusts its encoder's bitrate to both, a few times a second:
+
+- **Measurement.** The server acknowledges the agent's frames (`StreamReport`, every 200 ms while frames flow), and viewers acknowledge them to the server (`FrameAck`, every 100 ms). A frame's round trip above the recent minimum is time it spent queued: on the uplink, or in the slowest viewer's path. A viewer that stops acknowledging altogether (jammed link, stalled decoder) counts as falling behind.
+- **Control** (`agent::media::rate`, AIMD like TCP): queueing over 250 ms cuts the target by 20% (50% over 1 s, and never above what the uplink is shown to deliver), at most every 500 ms; under 80 ms for a second grows it by 8%. It stays between 300 kbit/s and the resolution's full quality (4 Mbit/s at 1080p).
+- **Encoder.** The service passes each new target to the session helper, which applies it to the running Media Foundation encoder (`CODECAPI_AVEncCommonMeanBitRate`); it carries over to monitor switches and resets when streaming stops.
+
+It works the same on QUIC and the [WebSocket fallback](Connectivity), and only agents and viewers of protocol 7 or later take part (older ones keep a fixed bitrate). The agent logs every change (`bitrate adapted bps=… reason=… uplink_delay_ms=… viewer_delay_ms=…`); the server exports the viewer delay it reports as `rmm_stream_viewer_delay_seconds`.
