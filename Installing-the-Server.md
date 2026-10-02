@@ -9,50 +9,67 @@ Allow these ports through the host's firewall:
 | 4433/tcp | Agents and viewers on networks that block UDP (WebSocket fallback) |
 | 3478/udp | STUN, for direct agent-to-viewer connections |
 
-Budget about 10 GB of disk: the toolchain image that cross-compiles the Windows agent is 3.6 GB on its own.
+An install from a release needs about 1 GB of disk. Building from source needs about 10 GB: the toolchain image that cross-compiles the Windows agent is 3.6 GB on its own.
 
 For a local development setup instead, see [Development Setup](Development-Setup).
 
 ## With the install script
 
-The script needs only `curl` on the host. It installs git and Docker if they are missing (asking first), and needs no Rust or Python: everything is built in containers.
+The script needs only `curl` on the host. It installs Docker if it is missing (asking first), and needs no git, Rust or Python: nothing is compiled on the host.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/handclasp-raven/TetanusRMM/main/scripts/install.sh -o install.sh
 bash install.sh --host rmm.example.com
 ```
 
-Run it as root, or as a user in the `docker` group. From a checkout, run `scripts/install.sh --host rmm.example.com` instead; it then installs in place. It:
+Run it as root, or as a user in the `docker` group. It installs the newest [release](https://github.com/handclasp-raven/TetanusRMM/releases) into `/opt/tetanusrmm` (as root) or `~/tetanusrmm`:
 
-1. clones the repository to `/opt/tetanusrmm` (as root) or `~/tetanusrmm`;
-2. writes `.env` with a random database password, the public URL and your uid/gid (see [Compose settings](Configuration#compose-settings));
-3. builds the server image;
+1. downloads the release into `releases/<version>/`: the compose file, the install scripts and the Windows agent, viewer and TUI builds, checked against the release's `SHA256SUMS`;
+2. writes `.env` with a random database password, the public URL, your uid/gid and the release's server image, `RMM_IMAGE=ghcr.io/handclasp-raven/tetanusrmm:<version>` (see [Compose settings](Configuration#compose-settings));
+3. pulls the server image;
 4. generates the CA and server certificate in `dev-certs/`, covering the host you gave, and the update signing key in `update-keys/`;
 5. starts Postgres and the server, and waits for the server to be healthy;
 6. creates the first admin user: it asks for a username and password, or generates a password if you leave it empty;
-7. builds, signs and publishes the Windows agent, the Linux and Windows viewers and the TUI into `updates/` (see [Signed Updates](Signed-Updates) and [Setting staff up](Support-TUI#setting-staff-up)).
+7. signs the Windows agent with your update key and publishes it, the Linux and Windows viewers and the TUI into `updates/` (see [Signed Updates](Signed-Updates) and [Setting staff up](Support-TUI#setting-staff-up)).
 
-It ends with a summary: the server URL, the CA fingerprint, and the admin's password (if generated), TOTP secret and `otpauth://` URL. **Those are shown once.** Add the TOTP secret to an authenticator app before closing the terminal.
+It ends with a summary: the server URL, the installed version, the CA fingerprint, and the admin's password (if generated), TOTP secret and `otpauth://` URL. **Those are shown once.** Add the TOTP secret to an authenticator app before closing the terminal.
 
-| Option           | Env var              | Purpose |
-| ---------------- | -------------------- | ------- |
-| `--host NAME`    | `RMM_HOST`           | Name or IP agents and staff use. Asked for if not given, suggesting the host's address. |
-| `--dir PATH`     | `RMM_DIR`            | Where to clone to |
-| `--repo URL`     | `RMM_REPO`           | Repository to clone |
-| `--branch NAME`  | `RMM_BRANCH`         | Branch or tag to check out |
-| `--admin NAME`   | `RMM_ADMIN`          | First admin's username (default `admin`) |
-|                  | `RMM_ADMIN_PASSWORD` | Admin password, instead of the prompt (12+ characters) |
-| `--no-admin`     |                      | Don't create a user |
-| `--skip-clients` |                      | Don't build the agent, viewers and TUI |
-| `-y`, `--yes`    |                      | Never ask: take the defaults and generate the admin password |
+| Option            | Env var              | Purpose |
+| ----------------- | -------------------- | ------- |
+| `--host NAME`     | `RMM_HOST`           | Name or IP agents and staff use. Asked for if not given, suggesting the host's address. |
+| `--dir PATH`      | `RMM_DIR`            | Where to install |
+| `--upgrade`       |                      | Move to the newest release |
+| `--version X.Y.Z` | `RMM_VERSION`        | Install or move to this release (the way to get a pre-release) |
+| `--from-source`   |                      | Clone the repository and build everything from source |
+| `--repo URL`      | `RMM_REPO`           | Repository, and where its releases are |
+| `--branch NAME`   | `RMM_BRANCH`         | Branch or tag to check out, with `--from-source` |
+| `--admin NAME`    | `RMM_ADMIN`          | First admin's username (default `admin`) |
+|                   | `RMM_ADMIN_PASSWORD` | Admin password, instead of the prompt (12+ characters) |
+| `--no-admin`      |                      | Don't create a user |
+| `--skip-clients`  |                      | Don't publish the agent, viewers and TUI |
+| `-y`, `--yes`     |                      | Never ask: take the defaults and generate the admin password |
 
-Every step is skipped if it is already done, so re-running is safe: it keeps an existing `.env`, certificates, signing key and users. To upgrade, run `git pull && bash scripts/install.sh` in the install directory; that rebuilds the server, restarts it and publishes new client builds.
+Every step is skipped if it is already done, so re-running is safe: it keeps an existing `.env`, certificates, signing key and users, and stays on the installed version.
+
+### Upgrading
+
+In the install directory:
+
+```bash
+bash scripts/install.sh --upgrade
+```
+
+That downloads the newest release, dumps the database to `backups/<date>-<old version>.sql.gz` (schema migrations run when the new server starts and cannot be undone), pulls the new server image, restarts the server and publishes the new agent, viewers and TUI. Agents then update themselves. Pre-releases are skipped; pass `--version` to move to one.
+
+### From source
+
+Run from a git checkout (`scripts/install.sh --host rmm.example.com`), or with `--from-source`, the script builds the server image and every client from the source tree instead of downloading a release. That takes a while, and the first agent build downloads the 3.6 GB toolchain image. Upgrade such an install with `git pull && bash scripts/install.sh`, or move it to releases with `bash scripts/install.sh --upgrade`: certificates, keys, `.env` and the database are kept.
 
 Next: send staff to `https://<host>:8443/install`, and [enroll an agent](Enrolling-an-Agent).
 
 ## By hand
 
-These are the script's steps. They need Docker (with the Compose plugin) and git on the host, and nothing else. `HOST` is the name or IP from above.
+These are the script's steps when building from source. They need Docker (with the Compose plugin) and git on the host, and nothing else. `HOST` is the name or IP from above.
 
 ```bash
 git clone https://github.com/handclasp-raven/TetanusRMM.git tetanusrmm && cd tetanusrmm

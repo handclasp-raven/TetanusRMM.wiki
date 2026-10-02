@@ -10,6 +10,7 @@ Put overrides in a `.env` file next to `docker-compose.yml`:
 | `RMM_WS_PORT` | `4433` | Host TCP port for the WebSocket fallback. Publish it as `443` where firewalls only allow HTTPS out, and give clients `--ws-server host:443`. |
 | `RMM_STUN_PORT` | `3478` | Host UDP port for the STUN responder (direct paths); also the port announced to clients |
 | `RMM_METRICS_PORT` | `9464` | Prometheus `/metrics`, published on `127.0.0.1` only |
+| `RMM_IMAGE` | `rmm-server:dev` | Server image. The install script sets it to the release's image, `ghcr.io/handclasp-raven/tetanusrmm:<version>`; unset, Compose uses the image built from the checkout. |
 | `RMM_UID` / `RMM_GID` | `1000` / `1000` | User the server runs as. Must be able to read the `0600` keys in `./dev-certs` (use `id -u` / `id -g`). |
 | `RMM_DB_MAX_CONNECTIONS`, `RMM_SESSION_TTL_SECS`, `RUST_LOG` | see below | Passed through to the server |
 
@@ -53,4 +54,4 @@ The database lives in the `pgdata` named volume. `./dev-certs` is mounted read-o
 | `RMM_SERVER_CA` | `enroll --server-ca` | *(required)* | CA certificate that signed the server certificate |
 | `RMM_ENROLL_TOKEN` | `enroll --token` | *(required)* | Token from the download link |
 | `RMM_UPDATE_INTERVAL_SECS` | `run --update-interval-secs` | `3600` | Update check interval; `0` disables |
-| `RMM_UPDATE_PUBKEY` | | *(unset)* | **Build time.** Hex ed25519 public key baked into the binary |
+| `RMM_UPDATE_PUBKEY` | | *(unset)* | **Build time.** Hex ed25519 public key baked into the binary. Unset in released builds, which pin the key their server publishes (see [Signed Updates](Signed-Updates)). |

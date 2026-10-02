@@ -15,6 +15,7 @@ Sessions are sent as `Authorization: Bearer <token>`. Errors come back as `{"err
 | GET | `/api/updates/{platform}/manifest` | none | `{platform, version, sha256, size}` |
 | GET | `/api/updates/{platform}/binary` | none | Agent build (signed, so public) |
 | GET | `/api/updates/{platform}/signature` | none | 64-byte detached ed25519 signature |
+| GET | `/api/updates/pubkey` | none | Hex ed25519 update public key, for agents without a baked-in one to pin; 404 until an agent build is published |
 | GET | `/api/ca` | none | The CA certificate (PEM) that signed the server's and agents' certificates. The TUI offers it for trust at first sign-in and gives it to the viewer. |
 | GET | `/api/viewer/{platform}/manifest` | none | `{platform, version, sha256, size}` of the published viewer build |
 | GET | `/api/viewer/{platform}/binary` | none | The viewer build the TUI downloads |
