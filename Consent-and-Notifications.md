@@ -1,10 +1,12 @@
-Every [remote desktop](Remote-Desktop) session is gated by the device's **consent policy**, read from the `device_policies` row for the agent (`GET`/`PUT /api/agents/{id}/policy`; changes are audited as `policy.update`). The server sends the agent a session request carrying the policy; the agent, which alone knows whether a user is logged on, decides, and the session (video, input, clipboard) starts only if the outcome allows it.
+Every [remote desktop](Remote-Desktop) session is gated by the device's **consent policy**, read from the `device_policies` row for the agent (`GET`/`PUT /api/agents/{id}/policy`; changes are audited as `policy.update`). The server sends the agent a session request carrying the policy; the agent, which alone knows whether a user is there to ask, decides, and the session (video, input, clipboard) starts only if the outcome allows it.
 
-| Mode | User logged on | Nobody logged on |
+| Mode | User logged on, screen unlocked | Nobody logged on, or screen locked |
 | ---- | -------------- | ---------------- |
 | `require` | Blocking Yes/No prompt naming the technician. **Yes** → `granted`; **No** → `denied`; no answer within `consent_timeout_secs` → `timeout`. | `on_no_user`: `deny` → `consent_unavailable` (refused), `allow` → `bypassed_no_user` (starts) |
 | `notify` | Starts at once; a toast names the technician → `notify` | Starts → `notify_no_user` |
 | `unattended` | Starts silently, no prompt or toast → `unattended` | `unattended` |
+
+A user whose screen is locked can see neither a prompt nor a toast, so a locked console counts as nobody being there: `require` follows `on_no_user`, and `notify` is recorded as `notify_no_user`. That is what lets a technician reach the lock screen of a `require` machine at all, and only where `on_no_user` is `allow`.
 
 ## Defaults
 
@@ -29,8 +31,8 @@ The agent enforces this itself too: it only injects input, applies clipboard or 
 
 **Clipboard** syncs both ways while a session is active, sealed end to end like input (see [End-to-End Encryption](End-to-End-Encryption)): text, and a file list copied on the remote machine (sent as its paths, pasted as text on the viewer; the files themselves are not transferred). Content over 1 MiB is not synced, what was on either clipboard before connecting is never sent, and a loop guard stops the two sides echoing a copy back and forth.
 
-## Elevated windows and known limits
+## Elevated windows, the logon screen and known limits
 
-Input reaches elevated windows too: it's injected by the SYSTEM input helper (see [Service and helper model](Windows-Agent-Service#service-and-helper-model)).
+Input reaches elevated windows too: it's injected by the SYSTEM system helper (see [Service and helper model](Windows-Agent-Service#service-and-helper-model)). The same helper shows and controls the secure desktop: the logon screen, the lock screen and UAC prompts (see [The logon and lock screens](Remote-Desktop#the-logon-and-lock-screens)).
 
-Known limits (planned for Phase 9, secure desktop): neither capture nor input reaches UAC prompts or the lock/login screen, so the user has to accept a UAC prompt locally. A locked workstation cannot answer a `require` prompt, so the request times out.
+Known limits: while the secure desktop is showing, the user's own helper is not on screen, so there is no session indicator or toast, the clipboard is not synced, and Ctrl+F12 does nothing until the user's desktop is back. The quick assist client has no service, so it reaches none of this.

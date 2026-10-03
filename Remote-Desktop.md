@@ -43,7 +43,7 @@ In the window, mouse, wheel and keyboard go to the remote machine (keys are sent
 
 ### Toolbar
 
-**Toolbar** (top): **Display** (drop-down: **Scale** fits the picture keeping its shape, **Stretch** fills the area ignoring it, **Fill** fills the area keeping it, cropping the edges, **Original size** shows one remote pixel per screen pixel: a remote screen larger than the window pans when the pointer is held near an edge, with bars along the right and bottom edges showing which part is in view), **FPS** (drop-down: **Auto**, **Max**, 120, 60, 30 or 15 frames a second; see below), **Monitor** (drop-down), **Text** (drop-down: the size of the toolbar's and panel's text, 8-20 px; default 10), **Refresh** (a fresh keyframe), **Full screen**, and on the right **Panel** (show/hide the side panel) and **Disconnect**. In a narrow window, Full screen, Refresh and Text are left out (they have shortcuts).
+**Toolbar** (top): **Display** (drop-down: **Scale** fits the picture keeping its shape, **Stretch** fills the area ignoring it, **Fill** fills the area keeping it, cropping the edges, **Original size** shows one remote pixel per screen pixel: a remote screen larger than the window pans when the pointer is held near an edge, with bars along the right and bottom edges showing which part is in view), **FPS** (drop-down: **Auto**, **Max**, 120, 60, 30 or 15 frames a second; see below), **Monitor** (drop-down), **Text** (drop-down: the size of the toolbar's and panel's text, 8-20 px; default 10), **Refresh** (a fresh keyframe), **Ctrl+Alt+Del** (presses it on the remote machine), **Full screen**, and on the right **Panel** (show/hide the side panel) and **Disconnect**. In a narrow window, buttons are left out from the end of that list (Full screen first, then Ctrl+Alt+Del, Refresh and Text; they have shortcuts).
 
 `--display scale|stretch|fill|original` picks the mode at startup, `--fps auto|max|N` (or `RMM_VIEWER_FPS`) the frame rate, `--no-panel` starts with the panel hidden, and `--font-size PX` (6-32, or `RMM_VIEWER_FONT_SIZE`) the text size. With `--remember-font-size FILE` a size picked in the viewer is saved there as `{"font_size": N}`; the TUI uses this to start each viewer at the size last picked.
 
@@ -67,6 +67,7 @@ The viewer's own shortcuts all use **Ctrl+Alt+Shift**:
 - **Ctrl+Alt+Shift+P** shows or hides the panel, **Ctrl+Alt+Shift+F** toggles full screen.
 - **Ctrl+Alt+Shift+-** / **Ctrl+Alt+Shift+=** make the text a pixel smaller or larger.
 - **Ctrl+Alt+Shift+F5** requests a fresh keyframe.
+- **Ctrl+Alt+Shift+Del** presses Ctrl+Alt+Del on the remote machine.
 - **Ctrl+Alt+Shift+Q** (or closing the window, or **Disconnect**) quits.
 
 While a menu or dialog is open, clicks and keys go to it rather than the remote machine; in a path prompt **Ctrl+V** pastes from the local clipboard.
@@ -81,13 +82,24 @@ Under the `require` consent mode the viewer shows "Waiting for the remote user t
 
 The server audits `viewer.session_create`, `viewer.connect` and `viewer.disconnect` (the last with duration, frames the relay sent, and the final path), and `session.path` whenever the session changes path. A token that has expired or already been used is refused, as is a token for an agent that isn't connected ("agent is not connected").
 
+## The logon and lock screens
+
+An installed agent shows and controls whatever is on the machine's console, with or without anyone logged on: the logon screen, the lock screen, **Switch user**, and UAC prompts. So a technician can log in to a server nobody is signed in to, unlock a workstation, or sign in as another account while troubleshooting; the picture follows the console from one user's session to the next.
+
+- **Ctrl+Alt+Del** cannot be typed: the technician's own machine takes that key combination. Use the toolbar button or **Ctrl+Alt+Shift+Del**. It brings up the security options on a desktop (Lock, Switch user, Sign out, Task Manager) and the credential prompt on machines that ask for Ctrl+Alt+Del before logging in.
+- **Consent** still applies. A locked or logged-off console counts as nobody being there (see [Consent and Notifications](Consent-and-Notifications)).
+- **Only the console.** Remote Desktop (RDP) sessions on the machine are not shown; log in at the console instead.
+- **Agent version:** needs agent 0.1.4 or later. An older agent ignores the Ctrl+Alt+Del button and shows nothing on these screens.
+
+How it works: these screens are on the *secure desktop*, which only SYSTEM can attach to. The agent's system helper follows whichever desktop is on screen and takes over capture and input there; the user's helper carries on with the normal desktop (see [Service and helper model](Windows-Agent-Service#service-and-helper-model)). Each hand-over starts with a keyframe. Ctrl+Alt+Del is sent by the service with `SendSAS`. Windows only honours that where the *software Secure Attention Sequence* policy (`SoftwareSASGeneration`) allows services, so if it does not, the agent enables it for that one call and puts it back as it was.
+
 ## Capture and encoding on the agent
 
 - **Capture:** DXGI Desktop Duplication in the helper (the user's session), on any selected monitor. Only the regions DXGI reports as changed (dirty and move rectangles) are copied off the GPU and converted to NV12. Frames are encoded only when something changed, at up to 30 fps, so a static screen costs almost nothing.
 - **Encoding:** H.264 through Media Foundation. **Hardware encoders are preferred** (NVENC, Quick Sync and AMF all register as MFTs). If none exists or none accepts the configuration, it **falls back to Microsoft's software "H264 Encoder MFT"**, and the helper log says which it used: `H.264 encoder ready encoder=… hardware=true|false`.
 - **Stream format:** Constrained Baseline profile, low-latency mode, Annex B, with SPS/PPS repeated on every keyframe. Baseline keeps it decodable by the portable OpenH264 decoder the viewer uses.
 - **Bitrate:** starts at full quality for the resolution (4 Mbit/s at 1080p) and follows the network from there ([Adaptive Bitrate](Adaptive-Bitrate)).
-- **Display changes:** display switches (UAC, lock screen, resolution change) invalidate the duplication; capture restarts and resends the monitor list.
+- **Display changes:** display switches (UAC, lock screen, resolution change) invalidate the duplication; capture restarts and resends the monitor list. On the secure desktop the system helper captures instead, always by duplication.
 - **Backpressure:** if the network can't keep up, frames are dropped rather than queued, and the next one is a keyframe.
 - **Not yet:** the mouse cursor isn't drawn into the stream.
 
