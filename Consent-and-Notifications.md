@@ -14,12 +14,27 @@ A new device starts as `notify`. When the agent first connects it reports whethe
 
 ## What the user sees
 
-On Windows, in the [session helper](Windows-Agent-Service#service-and-helper-model):
+On Windows, in the [session helper](Windows-Agent-Service#service-and-helper-model). Everything here is drawn in TetanusRMM's own look rather than stock Windows controls, follows Windows' light or dark setting, and can carry your [company's branding](Company-Branding).
 
-- A toast "*technician* connected to this computer" for each `notify` session, including concurrent ones.
-- The tray tooltip and menu list every connected technician (`notify` and `require` sessions; `unattended` ones are silent). The tray icon turns blue while anyone is connected.
-- An **on-screen session indicator**: a small always-on-top banner at the top of the primary screen, "● Remote support session: *names* · Ctrl+F12 to end", for as long as anyone is connected (same technicians as the tray). It is click-through and never takes focus, so it can't get in the user's way or be clicked by injected input, and it is excluded from screen capture (Windows 10 2004+) so it does not cover the technician's view.
-- **Ctrl+F12** (or the tray's *End all remote sessions*) immediately ends every session. Viewers are closed with "the user ended the session", and each session is audited as `session.user_terminated` (outcome `user_terminated_session`). A technician cannot send Ctrl+F12 for the user: the agent drops that chord from remote input.
+**The consent prompt** (`require` mode): who is asking, what allowing them means, and a bar that runs down to the moment it declines by itself. **Allow** is the main button, but the keyboard starts on **Decline**, so Enter, or a stray key meant for another window, never lets anyone in.
+
+<img src="images/agent/01-consent.png" alt="The consent prompt" width="720">
+
+**The session bar:** at the top of the primary screen for as long as anyone is connected, "*name* is controlling this PC" with an **End session** button. After ten seconds without the pointer over it, it shrinks to a pill (a red dot, the name, and a cross that ends the session); a click on the pill brings the bar back. It shows for `notify` and `require` sessions; `unattended` ones are silent.
+
+<img src="images/agent/03-bar.png" alt="The session bar" width="720">
+
+It takes clicks only on its own pixels and is never activated, so the window the user is typing in keeps the keyboard, and all a click can do is end the remote sessions. It is excluded from screen capture (Windows 10 2004+) so it does not cover the technician's view.
+
+**The tray:** the mark, with a badge for connected and for a session in progress. Its flyout lists every connected technician (`notify` and `require` sessions) and has *End all remote sessions*.
+
+<img src="images/agent/05-tray.png" alt="The tray flyout" width="720">
+
+**Toasts:** "*technician* connected to this computer" for each `notify` session, including concurrent ones.
+
+**Ctrl+F12** (or **End session** on the bar, or the flyout's *End all remote sessions*) immediately ends every session. Viewers are closed with "the user ended the session", and each session is audited as `session.user_terminated` (outcome `user_terminated_session`). A technician cannot send Ctrl+F12 for the user: the agent drops that chord from remote input.
+
+**The lend-a-password prompt** appears only when a technician asks for one: see [Lent Password and Bitwarden](Lent-Password-and-Bitwarden#lent-password).
 
 ## Auditing and refusals
 
@@ -35,4 +50,4 @@ The agent enforces this itself too: it only injects input, applies clipboard or 
 
 Input reaches elevated windows too: it's injected by the SYSTEM system helper (see [Service and helper model](Windows-Agent-Service#service-and-helper-model)). The same helper shows and controls the secure desktop: the logon screen, the lock screen and UAC prompts (see [The logon and lock screens](Remote-Desktop#the-logon-and-lock-screens)).
 
-Known limits: while the secure desktop is showing, the user's own helper is not on screen, so there is no session indicator or toast, the clipboard is not synced, and Ctrl+F12 does nothing until the user's desktop is back. The quick assist client has no service, so it reaches none of this.
+Known limits: while the secure desktop is showing, the user's own helper is not on screen, so there is no session bar or toast, the clipboard is not synced, and Ctrl+F12 does nothing until the user's desktop is back. The quick assist client has no service, so it reaches none of this.

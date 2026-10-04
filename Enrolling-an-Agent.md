@@ -1,4 +1,10 @@
-Agents do not share a certificate. Each one gets its own at enrollment:
+Agents do not share a certificate. Each one gets its own at enrollment.
+
+The quick way is the [TUI](Support-TUI): press `n`, choose how long the link stays valid (and, as an admin, the groups the agent joins), and **Create link** (`Ctrl+G`). It gives the MSI link, can save the MSI, and shows the manual install command. For many machines at once, use a [Deployment MSI](Deployment-MSI) instead.
+
+![New agent in the TUI](images/tui/07-new-agent-msi-link.png)
+
+The same steps through the API:
 
 1. **Create a download link** (admin or support engineer). Log in first (see [HTTPS API](HTTPS-API)) and use the session token:
 

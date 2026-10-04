@@ -14,6 +14,8 @@ On a Windows agent all three run in the **service, as LocalSystem in session 0**
 
 ## Interactive shell
 
+![The TUI's shell console](images/tui/05-remote-shell.png)
+
 `GET /api/agents/{id}/shell?cols=120&rows=30` with `Authorization: Bearer <session>`, upgraded to a **WebSocket**. The server starts the shell on the agent before completing the upgrade, so errors (offline, forbidden, no ConPTY) arrive as ordinary HTTP responses.
 
 - **Binary messages** are raw terminal bytes both ways: keystrokes in, and VT-encoded output out (render it with a terminal emulator widget).
@@ -26,6 +28,8 @@ The agent runs Windows PowerShell (`powershell.exe -NoLogo`, by full path) on a 
 On Linux and macOS agents (development only), the shell is `/bin/sh` on a Unix pseudoterminal. That lets the whole path, resize included, be tested without Windows.
 
 ## Script runner
+
+![The TUI's script runner](images/tui/06-script-runner.png)
 
 `POST /api/script-runs`:
 

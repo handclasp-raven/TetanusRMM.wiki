@@ -7,6 +7,14 @@ Every heartbeat carries a health sample, collected with `sysinfo`:
 
 The server stores the latest values on the agent's row (`cpu_percent`, `mem_used_bytes`, `mem_total_bytes`, `disk_used_bytes`, `disk_total_bytes`, `uptime_secs`, `telemetry_at`). `GET /api/agents` returns them.
 
+## History
+
+Besides the latest values, the server keeps heartbeat telemetry as history: one sample per agent per 30 s, for 24 hours (`agent_telemetry`). `GET /api/agents/{id}/telemetry` serves it to anyone who can see the agent: `{step_secs, samples: [{ts, cpu_percent, mem_used_bytes, mem_total_bytes, disk_used_bytes, disk_total_bytes}]}`, oldest first. `?minutes=N` asks for the last N minutes (default 60); `?since=<timestamp>` only for samples taken after it, to add to ones already fetched.
+
+The TUI's **stats panel** (`p`) draws it: a strip under the agent table with the selected agent's CPU, memory and system disk graphed over the last hour, plus uptime, sessions, signed-in users and fixed disks. The figures come from the agent list, so they appear at once; history is fetched only once the selection rests on an agent, is cached per agent and refreshed incrementally. Hidden, the panel fetches nothing.
+
+![The stats panel under the agent table](images/tui/01-agents-and-stats.png)
+
 ## Protocol versions
 
 This changed the wire format, so the protocol version became 2. (It is 6 now: remote shell, scripts and file transfer need agents at version 5.) Phase 1–3 agents can't talk to this server until they update, which they still can, because updates go over HTTPS.

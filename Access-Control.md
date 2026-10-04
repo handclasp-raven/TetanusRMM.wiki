@@ -6,6 +6,10 @@ The **role** says what kind of thing a user may do; for support engineers, **gra
 | `support_engineer` | only agents a grant covers | only what those grants allow |
 | `auditor` | every agent, and the audit log | nothing: read-only |
 
+In the [TUI](Support-TUI), admins manage users with `u` and a support engineer's grants with `a` on that screen.
+
+![Users and roles in the TUI](images/tui/11-users-and-roles.png)
+
 ## Grants and capabilities
 
 A **grant** gives one support engineer a set of **capabilities** on one agent, on every agent in one group, or on all agents:
@@ -18,6 +22,8 @@ A **grant** gives one support engineer a set of **capabilities** on one agent, o
 | `file_transfer` | Upload and download |
 
 Grants add up and there are no deny rules. A group grant follows the group's membership as it changes, and an all-agents grant covers agents enrolled later. Access is checked when a viewer token is minted *and* when it is used, so revoking a grant stops a session that hasn't started yet. A multi-agent script run needs `script` on every target; otherwise nothing runs. Agents a user cannot see don't exist for them (404, and absent from the agent list), and every refusal is audited as `permission.denied`.
+
+![A support engineer's grants](images/tui/12-access-grants.png)
 
 ## Agent groups
 

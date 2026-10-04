@@ -8,7 +8,9 @@
 | `crates/peer`      | lib            | End-to-end encrypted sessions between agent and viewer (Noise), and direct peer-to-peer paths: candidate gathering (host + STUN), hole punching, pinned QUIC, merging video from two paths |
 | `crates/server`    | bin + lib      | QUIC listener for agents, HTTPS API, Postgres, auth, audit log, enrollment CA, update publishing |
 | `crates/agent`     | bin + lib      | Enrollment, heartbeats with telemetry, protected credential storage, signed self-update, Windows service + session helper + tray, remote shell / scripts / file transfer |
-| `crates/viewer`    | bin + lib      | Cross-platform remote desktop viewer (Linux, macOS, Windows): QUIC (or the WebSocket fallback) to the server, straight to the agent when NAT allows, end-to-end encrypted, OpenH264 decode, winit + softbuffer window with a toolbar (display mode, monitors) and a side panel (agent status, command buttons, file transfer) |
+| `crates/viewer`    | bin + lib      | Cross-platform remote desktop viewer (Linux, macOS, Windows): QUIC (or the WebSocket fallback) to the server, straight to the agent when NAT allows, end-to-end encrypted, OpenH264 decode, winit + softbuffer window with a header (display mode, frame rate, monitors), a rail of tabs (vault and lent password, agent status, command buttons and file transfer) and a footer, drawn in the TUI's theme |
+| `crates/assist`    | bin            | [Quick assist](Quick-Assist): a portable Windows client for one-time sessions by six-digit code, running the agent core with the desktop in-process |
+| `crates/brand`     | lib            | The look: palette, light and dark themes, the mark, icons, `.ico` and SVG output; used by the agent, quick assist, the MSI and the server's pages |
 | `tui/`             | Python project | Support TUI (Textual): sign in, live agent table, launch the viewer, shell console and script runner through the server ([tui/README.md](https://github.com/handclasp-raven/TetanusRMM/blob/main/tui/README.md)) |
 
 ## Server modules
@@ -27,7 +29,7 @@
 - `remote`: the agent's end of the remote shell (`pty`, `shell`), the script runner (`script`) and file transfer (`transfer`).
 - `peers`: end-to-end encrypted sessions with viewers (handshake, sealed records, the media key) and their direct paths.
 - `paths`
-- `win` (Windows only): `service`, `process` (spawn into a session), `pipe`, `helper` (tray), `indicator` (on-screen session banner), `input_helper` (SYSTEM input injector), `acl`, `capture` (DXGI), `encoder` (Media Foundation), `stream` (capture worker), `bridge` (service ↔ helper media), `conpty` (PowerShell on a pseudoconsole).
+- `win` (Windows only): `service`, `process` (spawn into a session), `pipe`, `helper` (tray), `flyout` (the tray's panel), `indicator` (on-screen session bar), `consent` and `credential` (the prompts), `ui` (the drawing toolkit they share), `system_helper` (SYSTEM: input injection, and capture on the secure desktop), `secret` (a lent password, encrypted in memory), `acl`, `capture` (DXGI, with `wgc` and `gdi` for software-rendered desktops), `encoder` (Media Foundation), `stream` (capture worker), `bridge` (service ↔ helper media), `conpty` (PowerShell on a pseudoconsole).
 
 ## Database migrations
 

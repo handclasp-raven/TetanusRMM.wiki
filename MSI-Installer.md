@@ -6,7 +6,9 @@ msiexec /i rmm-agent.msi /qn /l*v install.log
 
 It installs `rmm-agent.exe` and `ca.crt` to `C:\Program Files\RMM`, then runs `rmm-agent.exe service install …` as LocalSystem, so the service enrolls itself on first start and joins the link's groups. Nothing else is needed on the machine. The token is a hidden property, so it shows as `**********` in logs. Uninstall (Apps & features, or `msiexec /x rmm-agent.msi`) runs `service uninstall`, then removes the files. The credential in `%ProgramData%\RMM\agent` is kept, as with `service uninstall`, so reinstalling reuses the same agent identity.
 
-Like the plain download, the MSI needs a usable token but doesn't use it up; enrolling does. So only the first machine installed from one link enrolls.
+Like the plain download, the MSI needs a usable token but doesn't use it up; enrolling does. So only the first machine installed from one link enrolls. To install on many machines from one MSI (Group Policy, Intune), make a [Deployment MSI](Deployment-MSI): its key is reusable until it expires or is revoked.
+
+With [company branding](Company-Branding) set, the installer's entry in Windows' Apps list takes the company's name and logo.
 
 ## Limits
 

@@ -31,7 +31,7 @@ For the same reason, don't use `agent enroll`/`agent run` in the default state d
 ┌──────────────────────────────┐       ┌─────────────────────────────┐
 │ rmm-agent.exe service run    │ spawn │ rmm-agent.exe helper        │
 │ LocalSystem, auto-start      │──────▶│ runs as the logged-on user  │
-│ - QUIC + heartbeat/telemetry │       │ - tray, indicator, Ctrl+F12 │
+│ - QUIC + heartbeat/telemetry │       │ - tray, bar, Ctrl+F12       │
 │ - signed updates             │◀─────▶│ - capture + encode          │
 │ - consent decisions          │ pipe  │ - clipboard                 │
 │ - supervises the helpers     │       │ - consent prompt, toasts    │
@@ -68,11 +68,13 @@ The service and helper talk over the named pipe `\\.\pipe\rmm-agent-helper`. Onl
 
 ### Tray icon
 
-The **tray icon** is a green, amber or grey dot for connected, disconnected and not enrolled. Its tooltip is e.g. "RMM Agent 0.1.1 - connected". Its menu has the status line, *About*, and a disabled *Quit*: users can't stop the agent. Windows 11 puts new tray icons in the overflow (^) area until the user pins them.
+The **tray icon** is the TetanusRMM mark (or your [company's logo](Company-Branding)), with a badge for connected and for a remote session in progress. Its tooltip names the agent, its version and its state. A click opens a flyout drawn by the agent: the status line, who is connected, *End all remote sessions*, *About*, and a disabled *Quit* ("Managed by your administrator"): users can't stop the agent. Windows 11 puts new tray icons in the overflow (^) area until the user pins them.
+
+<img src="images/agent/05-tray.png" alt="The tray flyout" width="720">
 
 The helper exits when the pipe closes, and the service restarts it.
 
-See [Consent and Notifications](Consent-and-Notifications) for what the tray and on-screen indicator show during remote sessions.
+See [Consent and Notifications](Consent-and-Notifications) for what the tray and the on-screen session bar show during remote sessions.
 
 ### Updates in service mode
 
